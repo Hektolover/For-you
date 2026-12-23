@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Для тебя ❤️</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background-color: #06030a;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: 'Courier New', Courier, monospace;
+  }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let width, height;
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const text = "я тебя люблю милая • ";
+let time = 0;
+
+// Математическая формула сердца
+function getHeartPoint(t) {
+  const x = 16 * Math.pow(Math.sin(t), 3);
+  const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+  return { x, y };
+}
+
+function draw() {
+  // Полупрозрачный фон для лёгкого шлейфа
+  ctx.fillStyle = 'rgba(6, 3, 10, 0.32)';
+  ctx.fillRect(0, 0, width, height);
+
+  const cx = width / 2;
+  const cy = height / 2 - 10;
+  // Адаптивный размер под экран телефона или ПК
+  const baseScale = Math.min(width, height) / 38;
+  // Мягкое сердцебиение
+  const pulse = 1 + Math.sin(time * 2.5) * 0.055;
+
+  const layers = 11; // Количество вложенных контуров сердца
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  for (let l = layers; l >= 1; l--) {
+    const progress = l / layers; // от центра (0) к краю (1)
+    const scale = baseScale * (0.28 + 0.72 * progress) * pulse;
+    
+    // Количество букв на каждом контуре
+    const points = Math.floor(32 + progress * 75);
+    const fontSize = Math.max(8, Math.floor(9 + progress * 4.5));
+    ctx.font = `bold ${fontSize}px monospace`;
+
+    // Скорость прокрутки текста по контуру (чередуем направление для красоты)
+    const direction = l % 2 === 0 ? 1 : -1;
+    const scrollOffset = time * 14 * direction;
+
+    for (let i = 0; i < points; i++) {
+      // Угол точки на контуре сердца
+      const t = (i / points) * Math.PI * 2;
+      const pt = getHeartPoint(t);
+
+      const x = cx + pt.x * scale;
+      const y = cy + pt.y * scale;
+
+      // Плавный переход цветов от ярко-розового (325) к неоново-фиолетовому (275)
+      const hue = 325 - progress * 50 + Math.sin(time + l * 0.5) * 12;
+      const lightness = 52 + (1 - progress) * 28;
+      const alpha = Math.max(0.25, 0.95 - progress * 0.45);
+
+      ctx.fillStyle = `hsla(${hue}, 90%, ${lightness}%, ${alpha})`;
+      
+      // Лёгкое неоновое свечение для внешнего контура
+      if (l === layers) {
+        ctx.shadowColor = `hsla(${hue}, 100%, 65%, 0.8)`;
+        ctx.shadowBlur = 8;
+      } else {
+        ctx.shadowBlur = 0;
+      }
+
+      // Вычисляем нужную букву с учётом прокрутки
+      const charIndex = Math.floor(Math.abs(i + scrollOffset + l * 3)) % text.length;
+      const char = text[charIndex];
+
+      ctx.fillText(char, x, y);
+    }
+  }
+
+  // Тёплая пульсирующая надпись в самом центре
+  ctx.shadowColor = 'rgba(255, 105, 180, 0.9)';
+  ctx.shadowBlur = 15;
+  ctx.fillStyle = '#ffd6eb';
+  const centerFontSize = Math.max(12, Math.floor(baseScale * 1.1));
+  ctx.font = `bold ${centerFontSize}px monospace`;
+  ctx.fillText('♥', cx, cy + 4);
+  ctx.shadowBlur = 0;
+
+  time += 0.025;
+  requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+</body>
+</html>
